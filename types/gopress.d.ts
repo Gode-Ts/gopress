@@ -3,10 +3,11 @@ declare module "gopress" {
 
   export type Request = {
     params: Record<string, string>
-    query: Record<string, string>
+    // A key the request does not carry is undefined.
+    query: Record<string, string | undefined>
     body: Record<string, unknown>
-    headers: Record<string, string>
-    cookies: Record<string, string>
+    headers: Record<string, string | undefined>
+    cookies: Record<string, string | undefined>
     method: string
     path: string
   }
@@ -14,7 +15,7 @@ declare module "gopress" {
   export type Response = {
     status(code: number): Response
     send(body: string): void
-    json(value: Record<string, unknown>): void
+    json(value: unknown): void
     type(contentType: string): Response
     set(name: string, value: string): Response
     cookie(name: string, value: string): Response
