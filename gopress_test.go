@@ -372,3 +372,31 @@ func TestStaticAndSendFile(t *testing.T) {
 }
 
 func stringsReader(value string) *strings.Reader { return strings.NewReader(value) }
+
+func TestJSONBodyThatIsNotAnObject(t *testing.T) {
+	app := gopress.New()
+	app.Use(gopress.JSON())
+	app.Post("/items", func(req *gopress.Request, res *gopress.Response, next gopress.NextFunc) error {
+		return res.JSON(map[string]any{"title": req.Body["title"]})
+	})
+	for body, want := range map[string]string{
+		`[1]`:   "the JSON body must be an object",
+		`{"a":`: "the body is not valid JSON",
+		`5`:     "the JSON body must be an object",
+	} {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/items", stringsReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		app.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%s: got %d %q, want 400 %q", body, rec.Code, rec.Body.String(), want)
+		}
+	}
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/items", stringsReader(` {"title":"ok"} `))
+	req.Header.Set("Content-Type", "application/json")
+	app.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"ok"`) {
+		t.Errorf("object body: got %d %q", rec.Code, rec.Body.String())
+	}
+}

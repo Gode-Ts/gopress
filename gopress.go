@@ -1404,10 +1404,21 @@ func JSON() HandlerFunc {
 		if err != nil {
 			return err
 		}
-		if len(bytes.TrimSpace(data)) == 0 {
+		trimmed := bytes.TrimSpace(data)
+		if len(trimmed) == 0 {
 			return next()
 		}
-		return json.Unmarshal(data, &req.Body)
+		if !json.Valid(trimmed) {
+			// As Express's json(): a body that is not JSON is the client's
+			// error.
+			return res.Status(http.StatusBadRequest).Type("text/plain; charset=utf-8").Send("Bad Request: the body is not valid JSON")
+		}
+		if trimmed[0] != '{' {
+			// req.body is an object here: an array or a bare value is
+			// refused rather than dropped.
+			return res.Status(http.StatusBadRequest).Type("text/plain; charset=utf-8").Send("Bad Request: the JSON body must be an object")
+		}
+		return json.Unmarshal(trimmed, &req.Body)
 	}
 }
 
